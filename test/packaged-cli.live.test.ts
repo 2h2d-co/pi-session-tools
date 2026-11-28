@@ -151,15 +151,19 @@ test(
         "-e",
         extension,
         "--append-system-prompt",
-        `The completion marker is ${marker}. After the agent-authored handoff, reply with it.`,
+        // Only the system prompt names the marker, so the reply shows that the continuation carries
+        // the current system instructions.
+        `The completion marker is ${marker}. When a session handoff message asks for it, reply ` +
+          `with only ${marker}.`,
       ];
+      // Navigate and fork continue after this turn. When this prompt also forbade session_handoff,
+      // the continuation often replied that no handoff was performed instead of following it.
       const seed = await pi(
         sessions,
         [
           ...args,
           "Read facts.txt with the read tool and call session_inspect with view overview once. " +
-            "Then write a 150-word plan for the synthetic project in that file. " +
-            "Do not change files or call session_handoff.",
+            "Then write a 150-word plan for the synthetic project in that file. Do not change files.",
         ],
         { cwd, env, timeout: 90_000, maxBuffer: 2 * 1024 * 1024 },
       );
@@ -193,19 +197,23 @@ test(
       const input = {
         mode,
         ...(mode === "navigate" || mode === "fork" ? { targetEntryId: checkpoint.entry.id } : {}),
+        // State the completed work and next step that the tool's guidelines ask for. Without
+        // them, the model sometimes declined the call.
         handoff: {
           kind: "inline",
           text:
-            "The synthetic project is Lantern, TypeScript, SQLite, port 4317. " +
-            "Reply with only the completion marker from the current system instructions. " +
-            "Do not call tools or perform another handoff.",
+            "Completed work: read facts.txt, inspected the session overview, and wrote a " +
+            "150-word plan for the synthetic project Lantern (TypeScript, SQLite, port 4317). " +
+            "No files changed and no processes are running. " +
+            "Next step: reply with only the completion marker, without calling tools.",
         },
       };
       const result = await pi(
         sessions,
         [
           ...args,
-          `Call session_handoff exactly once, alone, with these arguments: ${JSON.stringify(input)}`,
+          "The plan is finished. Do not repeat or revise it. Call session_handoff exactly once, " +
+            `alone, with exactly these arguments: ${JSON.stringify(input)}`,
         ],
         { cwd, env, timeout: 150_000, maxBuffer: 2 * 1024 * 1024 },
       );
