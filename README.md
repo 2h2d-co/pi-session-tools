@@ -16,9 +16,9 @@ extension does not launch subagents or restore workspace files.
 
 ## Requirements and loading
 
-Tested with Pi **1.6.1** and Node.js **22.23.5**. The package requires Pi
-`>=1.6.1 <1.7.0` and Node.js `>=22.19.0`. The extension refuses to load on a Pi
-older than 1.6.1, because Pi does not enforce the peer range when it installs
+Tested with Pi **1.7.0** and Node.js **22.23.5**. The package requires Pi
+`>=1.7.0 <1.8.0` and Node.js `>=22.19.0`. The extension refuses to load on a Pi
+older than 1.7.0, because Pi does not enforce the peer range when it installs
 packages.
 
 **Pi's virtual models are not supported.** Pi's experimental virtual models,
@@ -358,8 +358,8 @@ Runtime selection:
   Pi's `pi auth print-bearer-token`. Each CLI subprocess resolves its own
   package directory. The test requires the selected CLI to report the version
   of the repository's Pi development dependency.
-- The subprocess uses an isolated agent directory, `PI_OFFLINE=1`, and
-  `PI_TELEMETRY=0`. Your Pi configuration is not read or changed.
+- The subprocess uses an isolated agent directory and `PI_OFFLINE=1`. Your Pi
+  configuration is not read or changed.
 
 `.github/npm-package-files` defines the expected npm package contents. CI checks
 types, formatting, lint, repository hygiene, secrets, workflows, tests,

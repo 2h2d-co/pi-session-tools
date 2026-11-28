@@ -47,7 +47,6 @@ async function packagedCli(t: TestContext) {
     ...process.env,
     PI_CODING_AGENT_DIR: agent,
     PI_OFFLINE: "1",
-    PI_TELEMETRY: "0",
   };
   assert.equal(
     (await exec(process.execPath, [cli, "--version"], { env })).stdout.trim(),
