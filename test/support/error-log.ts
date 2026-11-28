@@ -68,8 +68,20 @@ export function errorLog(t: TestContext) {
     extensionError: (event: string, error: string): void => {
       t.diagnostic(`Extension error in ${event}: ${redact(error)}`);
     },
+    /** Summarize a failed assistant response, and print a failed tool result's text. */
     response: (message: unknown): void => {
-      if (!isRecord(message) || message["role"] !== "assistant") return;
+      if (!isRecord(message)) return;
+      if (message["role"] === "toolResult" && message["isError"] === true) {
+        const content = Array.isArray(message["content"]) ? message["content"] : [];
+        const text = content
+          .map((block) =>
+            isRecord(block) && typeof block["text"] === "string" ? block["text"] : "",
+          )
+          .join("");
+        t.diagnostic(`Tool error from ${String(message["toolName"])}: ${redact(text)}`);
+        return;
+      }
+      if (message["role"] !== "assistant") return;
       if (["error", "aborted", "length"].includes(String(message["stopReason"]))) {
         t.diagnostic(`Failed response: ${describeFailure(message)}`);
       }

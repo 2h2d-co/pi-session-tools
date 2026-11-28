@@ -48,6 +48,13 @@ test("the live-test error log reports every error and warning it receives", (t) 
   log.printRun("Extension error (/ext.ts): Bad state\n500 SECRET provider body\n", [
     { role: "user", content: "Hi" },
     { role: "assistant", stopReason: "length", errorMessage: "SECRET" },
+    {
+      role: "toolResult",
+      toolName: "session_handoff",
+      isError: true,
+      content: [{ type: "text", text: "Call session_handoff alone." }],
+    },
+    { role: "toolResult", toolName: "read", isError: false, content: [] },
   ]);
   assert.deepEqual(reported, [
     "Extension error: Compaction stopped: request failed (HTTP 529).",
@@ -57,5 +64,6 @@ test("the live-test error log reports every error and warning it receives", (t) 
     'Failed response: {"stopReason":"error","httpStatus":"500","categories":[]}',
     "Extension error (/ext.ts): Bad state",
     'Failed response: {"stopReason":"length","categories":[]}',
+    "Tool error from session_handoff: Call session_handoff alone.",
   ]);
 });
