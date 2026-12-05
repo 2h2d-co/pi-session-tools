@@ -338,6 +338,14 @@ the source session. A fourth test loads Pi's built-in
 `session_inspect` response and cannot reach `session_handoff`. The tests use
 synthetic conversations and isolated sessions. They make billed requests.
 
+Every live test reports its measured usage as a test diagnostic, also when it fails: requests and
+input, cache-write, cache-read, and output tokens per provider and model, with the cost Pi records
+for them. That covers every response, compaction summary, and usage entry in each of the test's
+Pi sessions, counting the entries a fork copies from its source once. The run ends with totals
+per model and the cost per provider. Pi prices the requests at its catalog rates unless the
+provider reports a billed cost. The tests use Pi's `openai-codex` OAuth login, which is not
+billed per token, so their figure is what the same requests would cost at API prices.
+
 Archive selection:
 
 - By default the test packs the current worktree into a temporary directory

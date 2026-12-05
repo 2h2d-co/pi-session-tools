@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, type TestContext } from "node:test";
+import { after, test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
@@ -16,9 +16,16 @@ import {
   expectedArchiveEntries,
   packageArchive,
 } from "./support/package-archive.ts";
+import { sessionDirectoryEntries } from "./support/session-usage.ts";
+import { UsageLedger } from "./support/usage-log.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const piVersion = manifest.devDependencies["@earendil-works/pi-coding-agent"];
+
+const liveUsage = new UsageLedger();
+after((context) => {
+  liveUsage.report(context);
+});
 
 function exec(command: string, args: string[], options: ExecFileOptions = {}) {
   const result = promisify(execFile)(command, args, { ...options, encoding: "utf8" });
@@ -32,7 +39,20 @@ async function packagedCli(t: TestContext) {
   const token = process.env["PI_SESSION_TOOLS_LIVE_API_KEY"];
   assert.ok(token, "PI_SESSION_TOOLS_LIVE_API_KEY is required.");
   const temporary = await mkdtemp(join(tmpdir(), "session-tools-live-"));
-  t.after(() => rm(temporary, { recursive: true, force: true }));
+  const sessionDirectories: string[] = [];
+  // Usage is read from every session before the sessions are removed, also when the test fails.
+  t.after(async () => {
+    liveUsage.recordEntries(t, await sessionDirectoryEntries(sessionDirectories));
+    await rm(temporary, { recursive: true, force: true });
+  });
+  /** Create a working directory whose Pi sessions count toward the test's usage. */
+  const workspace = async (name: string) => {
+    const cwd = join(temporary, name);
+    const sessions = join(cwd, "sessions");
+    await mkdir(sessions, { recursive: true });
+    sessionDirectories.push(sessions);
+    return { cwd, sessions };
+  };
   // A release passes its exact staged-index archive; otherwise pack this worktree.
   const archive = await packageArchive(root, temporary, process.env["PI_PACKAGE_ARCHIVE"]);
   assert.deepEqual(await archiveEntries(archive), await expectedArchiveEntries(root));
@@ -66,7 +86,7 @@ async function packagedCli(t: TestContext) {
       compaction: { enabled: false, keepRecentTokens: 1 },
     }),
   );
-  return { temporary, cli, env, extension: join(temporary, "package"), pi: piRunner(t) };
+  return { workspace, cli, env, extension: join(temporary, "package"), pi: piRunner(t) };
 }
 
 /**
@@ -120,11 +140,9 @@ test(
   "live packaged Pi CLI completes every handoff mode without losing source history",
   { skip: process.env["PI_SESSION_TOOLS_LIVE_TEST"] !== "1", timeout: 600_000 },
   async (t) => {
-    const { temporary, cli, env, extension, pi } = await packagedCli(t);
+    const { workspace, cli, env, extension, pi } = await packagedCli(t);
     for (const mode of ["navigate", "fork", "compact", "new"]) {
-      const cwd = join(temporary, mode);
-      const sessions = join(cwd, "sessions");
-      await mkdir(sessions, { recursive: true });
+      const { cwd, sessions } = await workspace(mode);
       const source = join(sessions, "source.jsonl");
       const marker = `HANDOFF_${mode.toUpperCase()}_OK`;
       await writeFile(join(cwd, "facts.txt"), "Lantern, TypeScript, SQLite, port 4317.\n");
@@ -260,10 +278,8 @@ test(
   "live packaged Pi CLI forks with a typed /handoff and continues from the user's message",
   { skip: process.env["PI_SESSION_TOOLS_LIVE_TEST"] !== "1", timeout: 300_000 },
   async (t) => {
-    const { temporary, cli, env, extension, pi } = await packagedCli(t);
-    const cwd = join(temporary, "command");
-    const sessions = join(cwd, "sessions");
-    await mkdir(sessions, { recursive: true });
+    const { workspace, cli, env, extension, pi } = await packagedCli(t);
+    const { cwd, sessions } = await workspace("command");
     const source = join(sessions, "source.jsonl");
     const args = [
       cli,
@@ -335,10 +351,8 @@ test(
   "live packaged Pi CLI switches back to the source session after a new-session handoff",
   { skip: process.env["PI_SESSION_TOOLS_LIVE_TEST"] !== "1", timeout: 400_000 },
   async (t) => {
-    const { temporary, cli, env, extension, pi } = await packagedCli(t);
-    const cwd = join(temporary, "switch");
-    const sessions = join(cwd, "sessions");
-    await mkdir(sessions, { recursive: true });
+    const { workspace, cli, env, extension, pi } = await packagedCli(t);
+    const { cwd, sessions } = await workspace("switch");
     const source = join(sessions, "source.jsonl");
     const args = (session: string) => [
       cli,
@@ -423,10 +437,8 @@ test(
   "live packaged Pi CLI gives codemode scripts structured inspections but not session_handoff",
   { skip: process.env["PI_SESSION_TOOLS_LIVE_TEST"] !== "1", timeout: 300_000 },
   async (t) => {
-    const { temporary, cli, env, extension, pi } = await packagedCli(t);
-    const cwd = join(temporary, "codemode");
-    const sessions = join(cwd, "sessions");
-    await mkdir(sessions, { recursive: true });
+    const { workspace, cli, env, extension, pi } = await packagedCli(t);
+    const { cwd, sessions } = await workspace("codemode");
     const source = join(sessions, "source.jsonl");
     const script = [
       'const inspected = await tools.session_inspect({ view: "overview" });',
