@@ -16,7 +16,7 @@ extension does not launch subagents or restore workspace files.
 
 ## Requirements and loading
 
-Tested with Pi **1.8.0** and Node.js **22.23.5**. The package requires Pi
+Tested with Pi **1.8.0** and Node.js **22.24.0**. The package requires Pi
 `>=1.8.0 <1.9.0` and Node.js `>=22.19.0`. The extension refuses to load on a Pi
 older than 1.8.0, because Pi does not enforce the peer range when it installs
 packages.
