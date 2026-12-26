@@ -113,9 +113,14 @@ async function runRelease(t: TestContext, scenario: Scenario): Promise<Outcome> 
           const rebuild = outcome.archives.length > 0 && scenario.reproducible === false;
           writeFileSync(archive, rebuild ? `${candidate} changed` : candidate);
           outcome.archives.push(archive);
-          stdout = JSON.stringify([
-            { name: "@2h2d/pi-session-tools", version, filename, files: packageFiles },
-          ]);
+          stdout = JSON.stringify({
+            "@2h2d/pi-session-tools": {
+              name: "@2h2d/pi-session-tools",
+              version,
+              filename,
+              files: packageFiles,
+            },
+          });
         } else if (verb === "run") {
           assert.deepEqual(args.slice(2), ["test:live"]);
           const archive = options.env?.["PI_PACKAGE_ARCHIVE"];

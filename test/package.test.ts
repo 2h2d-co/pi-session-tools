@@ -13,8 +13,11 @@ test("npm package contains exactly the public extension, source, and documentati
     { cwd: root },
   );
   const value: unknown = JSON.parse(stdout);
-  assert.ok(Array.isArray(value) && value.length === 1);
-  const pack: unknown = value[0];
+  // npm 12 keys the result by package name.
+  assert.ok(typeof value === "object" && value !== null);
+  const packages: unknown[] = Object.values(value);
+  assert.equal(packages.length, 1);
+  const pack = packages[0];
   assert.ok(
     typeof pack === "object" && pack !== null && "files" in pack && Array.isArray(pack.files),
   );
