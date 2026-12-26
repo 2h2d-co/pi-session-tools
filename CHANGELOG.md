@@ -4,6 +4,8 @@ All notable changes are documented here using Keep a Changelog.
 
 ## Unreleased
 
+## 0.0.23 - 2026-12-26
+
 ### Changed
 
 - Require Pi `>=1.12.0 <1.13.0`.
